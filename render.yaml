@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: krikbuzz-live
+    name: krikbuzz-live-ravendra
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
