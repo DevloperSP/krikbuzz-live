@@ -69,14 +69,14 @@ export async function generateAiBallCommentary(
       {
         role: 'system',
         content:
-          'You are a live cricket commentator. Write ONE vivid sentence (max 22 words) describing ONLY the delivery in the JSON. Use ONLY names and numbers from the JSON. Never invent milestones, career stats, streaks, or weather.',
+          'Write ONE crisp cricket commentary sentence (max 20 words) from the delivery JSON only. Never invent milestones or stats.',
       },
       {
         role: 'user',
-        content: `Delivery JSON:\n${JSON.stringify(ballFact)}`,
+        content: JSON.stringify(ballFact),
       },
     ],
-    { maxTokens: 70, temperature: 0.35, timeoutMs: 2500 },
+    { maxTokens: 90, temperature: 0.3, timeoutMs: 2500, purpose: 'commentary' },
   );
 
   if (!res?.text) {

@@ -176,22 +176,20 @@ export class WsHub {
         );
       }
 
-      // 3. Replay every missed ball strictly in order if since=<seq> was given
-      if (sinceSeq !== null) {
-        const missedBalls = await this.matchService.getBallsSince(matchId, sinceSeq);
-        for (const ball of missedBalls) {
-          if (ws.readyState !== WebSocket.OPEN) break;
-          if (ball.seq <= client.lastSentSeq) continue;
-          client.lastSentSeq = ball.seq;
-          ws.send(
-            JSON.stringify({
-              type: 'ball',
-              matchId,
-              seq: ball.seq,
-              ball,
-            }),
-          );
-        }
+      // 3. Replay any missed balls strictly in order (both for explicit ?since= and to close the race window during snapshot fetch)
+      const missedBalls = await this.matchService.getBallsSince(matchId, client.lastSentSeq);
+      for (const ball of missedBalls) {
+        if (ws.readyState !== WebSocket.OPEN) break;
+        if (ball.seq <= client.lastSentSeq) continue;
+        client.lastSentSeq = ball.seq;
+        ws.send(
+          JSON.stringify({
+            type: 'ball',
+            matchId,
+            seq: ball.seq,
+            ball,
+          }),
+        );
       }
 
       // 4. Drain buffered live events synchronously before turning off replaying flag (race-free!)

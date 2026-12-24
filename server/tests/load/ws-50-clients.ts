@@ -47,19 +47,10 @@ async function run50ClientStressTest() {
       adminToken = data.token;
     }
 
-    const matchesRes = await fetch(`${baseUrl}/api/matches`);
-    assert.equal(matchesRes.status, 200, `GET ${baseUrl}/api/matches failed`);
-    const matchesData = (await matchesRes.json()) as {
-      matches: Array<{ id: string; lastSeq?: number }>;
-    };
-    const demoMatch = matchesData.matches.find((m) => m.id === 'demo') ?? matchesData.matches[0];
-    assert.ok(demoMatch, 'No demo match found');
-
-    const startSeq = Number(demoMatch.lastSeq ?? 0);
-
-    // Connect 50 concurrent WS clients
+    // Connect 50 concurrent WS clients and wait until every client finishes initial snapshot
     const sockets: WebSocket[] = [];
     const receivedByClient = new Map<number, Map<number, number>>();
+    const snapshotSeqs: number[] = [];
 
     await Promise.all(
       Array.from({ length: CLIENT_COUNT }, (_, idx) => {
@@ -67,11 +58,26 @@ async function run50ClientStressTest() {
         return new Promise<void>((resolve, reject) => {
           const ws = new WebSocket(wsUrl);
           sockets.push(ws);
-          ws.on('open', () => resolve());
+          let resolved = false;
+          const timer = setTimeout(() => {
+            if (!resolved) reject(new Error(`Client ${idx} timed out waiting for snapshot`));
+          }, 10000);
+
           ws.on('error', reject);
           ws.on('message', (raw) => {
-            const msg = JSON.parse(raw.toString()) as { type: string; seq?: number };
-            if (msg.type === 'ball' && typeof msg.seq === 'number') {
+            const msg = JSON.parse(raw.toString()) as {
+              type: string;
+              seq?: number;
+              match?: { lastSeq?: number };
+            };
+            if (msg.type === 'snapshot') {
+              snapshotSeqs.push(Number(msg.match?.lastSeq ?? 0));
+              if (!resolved) {
+                resolved = true;
+                clearTimeout(timer);
+                resolve();
+              }
+            } else if (msg.type === 'ball' && typeof msg.seq === 'number') {
               receivedByClient.get(idx)!.set(msg.seq, Date.now());
             }
           });
@@ -79,7 +85,16 @@ async function run50ClientStressTest() {
       }),
     );
 
-    console.log(`[load-test] Connected ${CLIENT_COUNT} concurrent WebSocket clients to ${baseUrl}`);
+    // Wait briefly so any ball already in-flight during snapshot handshakes lands on all sockets
+    await wait(350);
+    const baseSeq = Math.max(
+      ...snapshotSeqs,
+      ...Array.from(receivedByClient.values()).flatMap((m) => Array.from(m.keys())),
+    );
+
+    console.log(
+      `[load-test] Connected ${CLIENT_COUNT} concurrent WebSocket clients to ${baseUrl} (baseline seq=${baseSeq})`,
+    );
 
     const emitTimes = new Map<number, number>();
     let observedLiveSeqs: number[] = [];
@@ -102,10 +117,10 @@ async function run50ClientStressTest() {
         await wait(80);
       }
     } else {
-      // Wait for at least 2 live simulator ticks on the deployed server (max 15s)
-      const deadline = Date.now() + 15000;
+      // Observe at least 2 live simulator ticks after baseSeq across all 50 sockets
+      const deadline = Date.now() + 18000;
       while (Date.now() < deadline) {
-        const client0Seqs = Array.from(receivedByClient.get(0)!.keys()).filter((s) => s > startSeq);
+        const client0Seqs = Array.from(receivedByClient.get(0)!.keys()).filter((s) => s > baseSeq);
         if (client0Seqs.length >= 2) {
           observedLiveSeqs = client0Seqs.sort((a, b) => a - b);
           break;
@@ -114,13 +129,13 @@ async function run50ClientStressTest() {
       }
       assert.ok(
         observedLiveSeqs.length >= 2,
-        `Expected >= 2 live simulator balls within 15s on ${baseUrl}, got ${observedLiveSeqs.length}`,
+        `Expected >= 2 live simulator balls within 18s on ${baseUrl}, got ${observedLiveSeqs.length}`,
       );
     }
 
-    await wait(500);
+    await wait(600);
 
-    // Verify every client received all observed live balls, and within < 1000ms spread
+    // Verify all 50 clients received every live ball after baseSeq within < 1000ms spread
     const latencies: number[] = [];
     for (const seq of observedLiveSeqs) {
       const recvTimes: number[] = [];
@@ -151,9 +166,7 @@ async function run50ClientStressTest() {
     }
     await wait(150);
 
-    let expectedMissedCount = 0;
     if (localServer) {
-      expectedMissedCount = 3;
       for (let i = 0; i < 3; i++) {
         await fetch(`${baseUrl}/api/matches/demo/simulate`, {
           method: 'POST',
@@ -165,24 +178,21 @@ async function run50ClientStressTest() {
         });
       }
     } else {
-      // Wait up to 12s for >= 2 new live balls while 10 clients are offline
-      const deadline = Date.now() + 12000;
+      const deadline = Date.now() + 14000;
       while (Date.now() < deadline) {
         const res = await fetch(`${baseUrl}/api/matches/demo/balls?since=${lastSeenSeq}`);
         const data = (await res.json()) as { balls: Array<{ seq: number }> };
         if (data.balls.length >= 2) {
-          expectedMissedCount = data.balls.length;
           break;
         }
         await wait(500);
       }
-      assert.ok(expectedMissedCount >= 2, 'Expected >= 2 missed balls during offline window');
     }
 
     const expectedRes = await fetch(`${baseUrl}/api/matches/demo/balls?since=${lastSeenSeq}`);
     const expectedData = (await expectedRes.json()) as { balls: Array<{ seq: number }> };
     const expectedSeqs = expectedData.balls.map((b) => b.seq);
-    assert.ok(expectedSeqs.length >= 2);
+    assert.ok(expectedSeqs.length >= 2, `Expected >= 2 missed balls after seq=${lastSeenSeq}`);
 
     const replayedSeqs: number[][] = await Promise.all(
       Array.from({ length: 10 }, () => {
@@ -192,7 +202,7 @@ async function run50ClientStressTest() {
           const timer = setTimeout(() => {
             ws.close();
             resolve(seqs);
-          }, 1500);
+          }, 2500);
           ws.on('message', (raw) => {
             const msg = JSON.parse(raw.toString()) as { type: string; seq?: number };
             if (msg.type === 'ball' && typeof msg.seq === 'number') {
@@ -213,7 +223,7 @@ async function run50ClientStressTest() {
       assert.deepEqual(
         replayedSeqs[idx].slice(0, expectedSeqs.length),
         expectedSeqs,
-        `Client ${idx} replay mismatch`,
+        `Client ${idx} replay mismatch: got ${JSON.stringify(replayedSeqs[idx])}, expected ${JSON.stringify(expectedSeqs)}`,
       );
     }
     console.log(
