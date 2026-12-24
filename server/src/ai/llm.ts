@@ -46,26 +46,33 @@ export class LlmClient {
 
     try {
       if (provider === 'groq') {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.cfg.groqApiKey}`,
-          },
-          body: JSON.stringify({
-            model: 'llama-3.1-8b-instant',
-            messages,
-            max_tokens: maxTokens,
-            temperature,
-          }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (!res.ok) return null;
-        const data = (await res.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const text = data.choices?.[0]?.message?.content?.trim();
-        return text ? { text, provider: 'groq' } : null;
+        const modelsToTry = [
+          process.env.GROQ_MODEL?.trim() || 'qwen/qwen3.8-27b',
+          'openai/gpt-oss-20b',
+        ];
+        for (const model of modelsToTry) {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${this.cfg.groqApiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              max_tokens: model.includes('gpt-oss') ? Math.max(maxTokens, 220) : maxTokens,
+              temperature,
+            }),
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+          if (!res.ok) continue;
+          const data = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const text = data.choices?.[0]?.message?.content?.trim();
+          if (text) return { text, provider: 'groq' };
+        }
+        return null;
       }
 
       if (provider === 'openrouter') {

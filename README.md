@@ -108,7 +108,7 @@ npx tsx server/tests/load/ws-50-clients.ts --url=https://your-live-url.example.c
 | Area | Usage | Safeguards & Verification |
 |---|---|---|
 | **Architecture & Implementation** | AI coding assistant used to scaffold monorepo structure, TypeScript routes, React PWA UI, and test suites | Every cricket rule (`wide`, `no_ball`, `bye`, `leg_bye`, strike rotation, prediction locking) verified with deterministic unit and contract tests |
-| **Runtime Ball Commentary (M6a)** | Groq (`llama-3.1-8b-instant`) / Gemini (`gemini-2.5-flash-lite`) generates 1-line delivery commentary asynchronously | Ball JSON is the sole input; live WebSocket fan-out never awaits the LLM call; deterministic commentary fallback used if LLM times out or key is absent |
+| **Runtime Ball Commentary (M6a)** | Groq (`qwen/qwen3.8-27b` with `openai/gpt-oss-20b` fallback) / Gemini (`gemini-2.5-flash-lite`) generates 1-line delivery commentary asynchronously | Ball JSON is the sole input; live WebSocket fan-out never awaits the LLM call; deterministic commentary fallback used if LLM times out or key is absent |
 | **Runtime Ask the Match (M6b)** | LLM receives only SQL-computed `MATCH_DATA` JSON | Out-of-scope regex guardrail + strict system prompt + deterministic stat fallback prevents invented statistics |
 | **Runtime Chat Moderation (M5)** | Hybrid deterministic rule engine + LLM classifier | Slurs/profanity/harassment blocked immediately (`422`); cricket cheers explicitly allowed |
 | **Runtime Innings Summary (G2)** | Generates 3 grounded highlights at innings completion | Top batter, top bowler, and momentum over computed from `InningsCard` facts |
