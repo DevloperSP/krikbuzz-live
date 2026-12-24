@@ -37,14 +37,14 @@ export function AdminControls({
   return (
     <section
       aria-label="Admin Simulator Controls"
-      className="rounded-2xl border border-amber-500/30 bg-amber-950/15 p-3.5 shadow-lg"
+      className="rounded-lg border border-amber-300 bg-amber-50 p-3.5 shadow-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
-          <Shield className="h-4 w-4" />
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900">
+          <Shield className="h-4 w-4 text-amber-700" />
           Admin Match Director
         </div>
-        {statusMsg && <span className="text-xs text-amber-200">{statusMsg}</span>}
+        {statusMsg && <span className="text-xs font-medium text-amber-800">{statusMsg}</span>}
       </div>
 
       <div className="mt-2.5 flex flex-wrap gap-2">
@@ -52,7 +52,7 @@ export function AdminControls({
           type="button"
           disabled={busy}
           onClick={() => void runSim({}, 'Bowled 1 ball')}
-          className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded bg-[#009270] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#007a5e] disabled:opacity-50"
         >
           <Zap className="h-3.5 w-3.5" /> +1 Ball
         </button>
@@ -61,7 +61,7 @@ export function AdminControls({
           type="button"
           disabled={busy}
           onClick={() => void runSim({ count: 6 }, 'Simulated 6 balls')}
-          className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[#C8D0CB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#222222] hover:bg-[#F7F9F8] disabled:opacity-50"
         >
           <FastForward className="h-3.5 w-3.5" /> +6 Balls
         </button>
@@ -72,7 +72,7 @@ export function AdminControls({
           onClick={() =>
             void runSim({ isWicket: true, wicketType: 'bowled' }, 'Triggered Wicket')
           }
-          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-red-300 bg-[#D0021B] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
         >
           Wicket!
         </button>
@@ -83,7 +83,7 @@ export function AdminControls({
           onClick={() =>
             void runSim({ action: paused ? 'resume' : 'pause' }, paused ? 'Resumed' : 'Paused')
           }
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[#C8D0CB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#222222] hover:bg-[#F7F9F8] disabled:opacity-50"
         >
           {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
           {paused ? 'Resume Auto' : 'Pause Auto'}
@@ -93,7 +93,7 @@ export function AdminControls({
           type="button"
           disabled={busy}
           onClick={() => void runSim({ action: 'reset' }, 'Started new cycle')}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[#C8D0CB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#555555] hover:bg-[#F7F9F8] disabled:opacity-50"
         >
           <RotateCcw className="h-3.5 w-3.5" /> Next Cycle
         </button>

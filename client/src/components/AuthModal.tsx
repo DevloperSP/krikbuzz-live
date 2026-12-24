@@ -56,32 +56,32 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0D1420] p-5 shadow-2xl">
-        <div className="flex items-center justify-between">
-          <h2 id="auth-dialog-title" className="text-lg font-bold text-white">
+      <div className="w-full max-w-md rounded-lg border border-[#D5DBD6] bg-white p-5 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#E6EAE7] pb-3">
+          <h2 id="auth-dialog-title" className="text-lg font-bold text-[#222222]">
             {mode === 'login' ? 'Sign In to Krikbuzz Live' : 'Create Fan Account'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign in dialog"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-[#666666] hover:bg-[#ECEFEF] hover:text-[#222222]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-900 p-1">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 rounded bg-[#ECEFEF] p-1">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError(null);
             }}
-            className={`rounded-lg py-1.5 text-xs font-semibold ${
-              mode === 'login' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+            className={`rounded py-1.5 text-xs font-bold ${
+              mode === 'login' ? 'bg-[#009270] text-white' : 'text-[#4A4A4A]'
             }`}
           >
             Login
@@ -92,8 +92,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               setMode('signup');
               setError(null);
             }}
-            className={`rounded-lg py-1.5 text-xs font-semibold ${
-              mode === 'signup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300'
+            className={`rounded py-1.5 text-xs font-bold ${
+              mode === 'signup' ? 'bg-[#009270] text-white' : 'text-[#4A4A4A]'
             }`}
           >
             Sign Up (Fan)
@@ -103,7 +103,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="auth-name" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="auth-name" className="block text-xs font-semibold text-[#4A4A4A]">
                 Full Name
               </label>
               <input
@@ -113,13 +113,13 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ravendra Kumar"
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
+                className="mt-1 w-full rounded border border-[#C8D0CB] bg-white px-3 py-2 text-sm text-[#222222] focus:border-[#009270] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="auth-email" className="block text-xs font-semibold text-[#4A4A4A]">
               Email
             </label>
             <input
@@ -129,12 +129,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="fan@krikbuzz.live"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="mt-1 w-full rounded border border-[#C8D0CB] bg-white px-3 py-2 text-sm text-[#222222] focus:border-[#009270] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="auth-password" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="auth-password" className="block text-xs font-semibold text-[#4A4A4A]">
               Password
             </label>
             <input
@@ -145,12 +145,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 6 characters"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="mt-1 w-full rounded border border-[#C8D0CB] bg-white px-3 py-2 text-sm text-[#222222] focus:border-[#009270] focus:outline-none"
             />
           </div>
 
           {error && (
-            <p role="alert" className="text-xs text-rose-400">
+            <p role="alert" className="text-xs font-medium text-[#D0021B]">
               {error}
             </p>
           )}
@@ -158,14 +158,14 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="w-full rounded bg-[#009270] py-2.5 text-sm font-bold text-white transition hover:bg-[#007a5e] disabled:opacity-50"
           >
             {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Fan Account'}
           </button>
         </form>
 
-        <div className="mt-4 border-t border-slate-800 pt-3">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+        <div className="mt-4 border-t border-[#E6EAE7] pt-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#666666]">
             Quick Demo Logins
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -173,7 +173,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               type="button"
               disabled={loading}
               onClick={() => void quickLogin('fan@krikbuzz.live', 'FanPass123!')}
-              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-emerald-500/50"
+              className="rounded border border-[#C8D0CB] bg-[#F7F9F8] px-3 py-2 text-xs font-semibold text-[#222222] hover:border-[#009270] hover:text-[#009270]"
             >
               Demo Fan
             </button>
@@ -181,7 +181,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               type="button"
               disabled={loading}
               onClick={() => void quickLogin('admin@krikbuzz.live', 'AdminPass123!')}
-              className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs font-medium text-amber-200 hover:border-amber-400"
+              className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:border-amber-500"
             >
               Demo Admin
             </button>

@@ -97,24 +97,24 @@ export function PredictionPanel({
     <div className="space-y-4">
       <section
         aria-label="Over Run Predictions"
-        className="rounded-2xl border border-slate-800/90 bg-[#0D1420] p-4 shadow-lg"
+        className="rounded-lg border border-[#D5DBD6] bg-white p-4 shadow-xs"
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 border-b border-[#E6EAE7] pb-2.5">
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#222222]">
               Predict Next Over Runs
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Exact bucket: <strong className="text-emerald-300">+10 pts</strong> • Adjacent:{' '}
-              <strong className="text-amber-300">+3 pts</strong>
+            <p className="mt-0.5 text-xs text-[#666666]">
+              Exact bucket: <strong className="text-[#009270]">+10 pts</strong> • Adjacent:{' '}
+              <strong className="text-amber-600">+3 pts</strong>
             </p>
           </div>
           {targetOver ? (
-            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 border border-emerald-500/30">
+            <span className="rounded bg-[#EBF7F4] px-2.5 py-1 text-xs font-bold text-[#009270] border border-[#009270]/30">
               Inn {match.innings} • Over {targetOver}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-400">
+            <span className="inline-flex items-center gap-1 rounded bg-[#ECEFEF] px-2.5 py-1 text-xs font-semibold text-[#555555]">
               <Lock className="h-3 w-3" /> Innings End
             </span>
           )}
@@ -131,14 +131,14 @@ export function PredictionPanel({
                 aria-checked={active}
                 disabled={!canPredict || submitting}
                 onClick={() => setSelectedBucket(b.value)}
-                className={`rounded-xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                className={`rounded border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009270] ${
                   active
-                    ? 'border-emerald-400 bg-emerald-500/15 text-white'
-                    : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700'
+                    ? 'border-[#009270] bg-[#EBF7F4] text-[#222222]'
+                    : 'border-[#DCE1DD] bg-[#F7F9F8] text-[#4A4A4A] hover:border-[#009270]/50'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                <div className="text-sm font-bold">{b.label}</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">{b.hint}</div>
+                <div className="text-sm font-bold text-[#222222]">{b.label}</div>
+                <div className="mt-0.5 text-[11px] text-[#666666]">{b.hint}</div>
               </button>
             );
           })}
@@ -149,13 +149,13 @@ export function PredictionPanel({
             <button
               type="button"
               onClick={onRequireAuth}
-              className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="w-full rounded bg-[#009270] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#007a5e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009270]"
             >
               Sign in to Predict Over {targetOver ?? ''}
             </button>
           ) : alreadyPredictedForTarget ? (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <div className="flex items-center gap-2 rounded border border-[#009270]/30 bg-[#EBF7F4] px-3 py-2 text-xs font-medium text-[#006B52]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#009270]" />
               Prediction locked for Over {targetOver}. Scoring happens when Over {targetOver} ends!
             </div>
           ) : (
@@ -163,7 +163,7 @@ export function PredictionPanel({
               type="button"
               disabled={!canPredict || submitting}
               onClick={handleSubmit}
-              className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="w-full rounded bg-[#009270] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#007a5e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#009270]"
             >
               {submitting
                 ? 'Locking prediction...'
@@ -177,8 +177,8 @@ export function PredictionPanel({
         {feedback && (
           <p
             role="status"
-            className={`mt-2 text-xs ${
-              feedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-400'
+            className={`mt-2 text-xs font-medium ${
+              feedback.type === 'ok' ? 'text-[#009270]' : 'text-[#D0021B]'
             }`}
           >
             {feedback.text}
@@ -186,34 +186,34 @@ export function PredictionPanel({
         )}
 
         {myPredictions.length > 0 && (
-          <div className="mt-4 border-t border-slate-800/80 pt-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="mt-4 border-t border-[#E6EAE7] pt-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#666666]">
               Your Predictions
             </h4>
             <ul className="mt-2 space-y-1.5 max-h-36 overflow-y-auto">
               {myPredictions.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between rounded-lg bg-slate-900/70 px-3 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded border border-[#E6EAE7] bg-[#F7F9F8] px-3 py-1.5 text-xs"
                 >
-                  <span className="text-slate-300">
+                  <span className="text-[#4A4A4A]">
                     Inn {p.innings} Ov {p.over}:{' '}
-                    <strong className="text-white">{p.bucket}</strong>
+                    <strong className="text-[#222222]">{p.bucket}</strong>
                   </span>
                   {p.status === 'scored' ? (
                     <span
                       className={`tabular-nums font-bold ${
                         p.pointsAwarded === 10
-                          ? 'text-emerald-400'
+                          ? 'text-[#009270]'
                           : p.pointsAwarded === 3
-                            ? 'text-amber-300'
-                            : 'text-slate-500'
+                            ? 'text-amber-600'
+                            : 'text-[#666666]'
                       }`}
                     >
                       +{p.pointsAwarded} pts ({p.actualRuns}r)
                     </span>
                   ) : (
-                    <span className="text-slate-400">Pending</span>
+                    <span className="text-[#666666]">Pending</span>
                   )}
                 </li>
               ))}
@@ -225,17 +225,17 @@ export function PredictionPanel({
       {/* Live Leaderboard */}
       <section
         aria-label="Prediction Leaderboard"
-        className="rounded-2xl border border-slate-800/90 bg-[#0D1420] p-4 shadow-lg"
+        className="rounded-lg border border-[#D5DBD6] bg-white p-4 shadow-xs"
       >
-        <div className="mb-3 flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-amber-400" />
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-            Live Leaderboard
+        <div className="mb-3 flex items-center gap-2 border-b border-[#E6EAE7] pb-2">
+          <Trophy className="h-4 w-4 text-amber-500" />
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#222222]">
+            Fan Leaderboard
           </h3>
         </div>
 
         {leaderboard.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-700 p-4 text-center text-xs text-slate-400">
+          <p className="rounded border border-dashed border-[#C8D0CB] p-4 text-center text-xs text-[#666666]">
             No predictions scored yet — predict the next over to claim #1!
           </p>
         ) : (
@@ -243,23 +243,23 @@ export function PredictionPanel({
             {leaderboard.slice(0, 10).map((entry) => (
               <li
                 key={entry.userId}
-                className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
+                className={`flex items-center justify-between rounded px-3 py-2 text-xs ${
                   user?.id === entry.userId
-                    ? 'border border-emerald-500/40 bg-emerald-950/25'
-                    : 'bg-slate-900/60'
+                    ? 'border border-[#009270]/40 bg-[#EBF7F4]'
+                    : 'bg-[#F7F9F8] border border-[#E6EAE7]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="tabular-nums inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-slate-300">
+                  <span className="tabular-nums inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#ECEFEF] text-[11px] font-bold text-[#222222]">
                     {entry.rank}
                   </span>
-                  <span className="truncate font-semibold text-slate-100">{entry.name}</span>
+                  <span className="truncate font-bold text-[#222222]">{entry.name}</span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[#666666]">
                     {entry.exactHits} exact
                   </span>
-                  <span className="font-bold text-emerald-300">{entry.points} pts</span>
+                  <span className="font-bold text-[#009270]">{entry.points} pts</span>
                 </div>
               </li>
             ))}

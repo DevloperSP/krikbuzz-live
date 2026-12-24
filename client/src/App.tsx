@@ -107,105 +107,128 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070B12] text-slate-100 pb-20 lg:pb-8">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-[#070B12]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400">
-              <Activity className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  Krikbuzz <span className="text-emerald-400">Live</span>
-                </h1>
-                <span
-                  aria-live="polite"
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
-                    wsStatus === 'live'
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                      : wsStatus === 'offline'
-                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                        : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      wsStatus === 'live'
-                        ? 'animate-pulse bg-emerald-400'
-                        : wsStatus === 'offline'
-                          ? 'bg-rose-400'
-                          : 'animate-ping bg-amber-400'
-                    }`}
-                  />
-                  {wsStatus === 'live'
-                    ? 'LIVE'
-                    : wsStatus === 'offline'
-                      ? 'OFFLINE'
-                      : 'SYNCING'}
-                </span>
+    <div className="min-h-screen bg-[#E3E6E3] text-[#222222] pb-20 lg:pb-8">
+      {/* Cricbuzz Signature Green Header */}
+      <header className="sticky top-0 z-40 shadow-sm">
+        <div className="bg-[#009270] text-white">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 border border-white/25 text-white">
+                <Activity className="h-4.5 w-4.5" />
               </div>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
-                Real-Time AI Match Centre • Sequenced Replay • Grounded Q&amp;A
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {push.supported && (
-              <button
-                type="button"
-                disabled={push.busy}
-                onClick={() => void push.toggleAlerts()}
-                aria-pressed={push.enabled}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                  push.enabled
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-                }`}
-              >
-                {push.enabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">
-                  {push.enabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
-                </span>
-              </button>
-            )}
-
-            {user ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 sm:inline-flex items-center gap-1.5">
-                  <span className="font-semibold">{user.name}</span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                    krikbuzz<span className="ml-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#009270]">Live</span>
+                  </h1>
                   <span
-                    className={`rounded px-1.5 py-0.2 text-[10px] font-bold uppercase ${
-                      user.role === 'admin'
-                        ? 'bg-amber-500/20 text-amber-300'
-                        : 'bg-emerald-500/20 text-emerald-300'
+                    aria-live="polite"
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      wsStatus === 'live'
+                        ? 'bg-[#D0021B] text-white'
+                        : wsStatus === 'offline'
+                          ? 'bg-neutral-800 text-rose-200'
+                          : 'bg-amber-400 text-neutral-900'
                     }`}
                   >
-                    {user.role}
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        wsStatus === 'live'
+                          ? 'animate-pulse bg-white'
+                          : wsStatus === 'offline'
+                            ? 'bg-rose-400'
+                            : 'animate-ping bg-neutral-900'
+                      }`}
+                    />
+                    {wsStatus === 'live'
+                      ? 'LIVE'
+                      : wsStatus === 'offline'
+                        ? 'OFFLINE'
+                        : 'SYNCING'}
                   </span>
-                </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {push.supported && (
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  aria-label="Sign out"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-600 hover:text-white"
+                  disabled={push.busy}
+                  onClick={() => void push.toggleAlerts()}
+                  aria-pressed={push.enabled}
+                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    push.enabled
+                      ? 'bg-white text-[#009270]'
+                      : 'bg-[#007a5e] text-white hover:bg-[#006951]'
+                  }`}
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Logout</span>
+                  {push.enabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
+                  <span className="hidden sm:inline">
+                    {push.enabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
+                  </span>
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign In
-              </button>
-            )}
+              )}
+
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <span className="hidden rounded bg-[#007a5e] px-2.5 py-1.5 text-xs text-white sm:inline-flex items-center gap-1.5">
+                    <span className="font-semibold">{user.name}</span>
+                    <span
+                      className={`rounded px-1.5 py-0.2 text-[10px] font-bold uppercase ${
+                        user.role === 'admin'
+                          ? 'bg-amber-300 text-neutral-900'
+                          : 'bg-white/20 text-white'
+                      }`}
+                    >
+                      {user.role}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label="Sign out"
+                    className="inline-flex items-center gap-1 rounded bg-[#007a5e] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#006951]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded bg-white px-3 py-1.5 text-xs font-bold text-[#009270] transition hover:bg-[#F2F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign In
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Classic Cricbuzz Charcoal Sub-Nav Strip */}
+        <div className="bg-[#4A4A4A] text-white/90 text-[11px] border-b border-[#3A3A3A]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-1.5 sm:px-6">
+            <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap">
+              <span className="rounded bg-[#333333] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                MATCHES
+              </span>
+              {match ? (
+                <span className="font-medium text-white">
+                  {match.teamA.split(' ')[0]} vs {match.teamB.split(' ')[0]} —{' '}
+                  <strong className="text-[#4ADE80]">
+                    {match.battingTeam.split(' ')[0]} {match.runs}/{match.wickets} ({match.overs})
+                  </strong>
+                </span>
+              ) : (
+                <span className="text-neutral-300">Loading match centre...</span>
+              )}
+            </div>
+            <span className="hidden sm:inline text-neutral-300">
+              AI Match Centre • Grounded Stats
+            </span>
           </div>
         </div>
       </header>
@@ -215,10 +238,10 @@ export default function App() {
         {wsStatus === 'offline' && (
           <div
             role="status"
-            className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-200"
+            className="flex items-center justify-between gap-2 rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
           >
             <div className="flex items-center gap-2">
-              <WifiOff className="h-4 w-4 shrink-0 text-amber-400" />
+              <WifiOff className="h-4 w-4 shrink-0 text-amber-600" />
               <span>
                 <strong>Offline Mode:</strong> Showing cached PWA scorecard (last seq #{lastSeq}). Missed balls will replay automatically when connection returns.
               </span>
@@ -230,13 +253,13 @@ export default function App() {
         {error && !match && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/30 p-4 text-sm text-rose-200"
+            className="flex items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800"
           >
             <span>{error}</span>
             <button
               type="button"
               onClick={() => void refreshHttpState()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/30"
+              className="inline-flex items-center gap-1.5 rounded bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
@@ -246,8 +269,8 @@ export default function App() {
         {/* Loading State */}
         {loading && !match ? (
           <div className="space-y-4" aria-busy="true">
-            <div className="h-48 animate-pulse rounded-2xl bg-slate-900" />
-            <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />
+            <div className="h-48 animate-pulse rounded-lg bg-white/80 border border-[#D5DBD6]" />
+            <div className="h-64 animate-pulse rounded-lg bg-white/80 border border-[#D5DBD6]" />
           </div>
         ) : match ? (
           <>
@@ -271,7 +294,7 @@ export default function App() {
             <nav
               aria-label="Match sections"
               role="tablist"
-              className="grid grid-cols-5 gap-1 rounded-xl border border-slate-800 bg-[#0D1420] p-1 lg:hidden"
+              className="grid grid-cols-5 gap-1 rounded-lg border border-[#D5DBD6] bg-white p-1 shadow-xs lg:hidden"
             >
               {(
                 [
@@ -291,10 +314,10 @@ export default function App() {
                     type="button"
                     aria-selected={active}
                     onClick={() => setMobileTab(tab.id)}
-                    className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded py-1.5 text-[11px] font-semibold transition ${
                       active
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[#009270] text-white'
+                        : 'text-[#555555] hover:bg-[#F2F5F3] hover:text-[#222222]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -318,9 +341,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setDesktopShowFullCard((v) => !v)}
-                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                      className="text-xs font-bold text-[#009270] hover:underline"
                     >
-                      {desktopShowFullCard ? 'Hide Full Scorecard' : 'Show Full Batting & Bowling Scorecard'}
+                      {desktopShowFullCard ? 'Hide Full Scorecard' : 'View Full Batting & Bowling Scorecard'}
                     </button>
                   </div>
                 </div>
