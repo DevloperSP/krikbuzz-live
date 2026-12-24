@@ -23,6 +23,7 @@ import { AskMatch } from './components/AskMatch';
 import { AuthModal } from './components/AuthModal';
 import { AdminControls } from './components/AdminControls';
 import { InningsSummaryBanner } from './components/InningsSummaryBanner';
+import { KrikbuzzLogo } from './components/KrikbuzzLogo';
 
 type MobileTab = 'feed' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
@@ -113,13 +114,11 @@ export default function App() {
         <div className="bg-[#009270] text-white">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 border border-white/25 text-white">
-                <Activity className="h-4.5 w-4.5" />
-              </div>
+              <KrikbuzzLogo className="h-9 w-9 shrink-0 drop-shadow-xs" />
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                    krikbuzz<span className="ml-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#009270]">Live</span>
+                    krikbuzz<span className="ml-1.5 rounded bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#009270]">Live</span>
                   </h1>
                   <span
                     aria-live="polite"
