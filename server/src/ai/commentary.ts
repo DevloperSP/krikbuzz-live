@@ -76,7 +76,7 @@ export async function generateAiBallCommentary(
         content: JSON.stringify(ballFact),
       },
     ],
-    { maxTokens: 90, temperature: 0.3, timeoutMs: 2500, purpose: 'commentary' },
+    { maxTokens: 160, temperature: 0.3, timeoutMs: 4500, purpose: 'commentary' },
   );
 
   if (!res?.text) {

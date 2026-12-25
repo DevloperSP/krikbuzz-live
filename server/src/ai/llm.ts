@@ -14,6 +14,8 @@ export type LlmPurpose = 'commentary' | 'interactive';
 
 export class LlmClient {
   private cachedGeminiModels: { models: string[]; expiresAt: number } | null = null;
+  private workingGeminiModel: string | null = null;
+  private readonly modelCooldowns = new Map<string, number>();
 
   constructor(private readonly cfg: AppConfig) {}
 
@@ -45,16 +47,36 @@ export class LlmClient {
     return available;
   }
 
+  private isCoolingDown(key: string): boolean {
+    const until = this.modelCooldowns.get(key) ?? 0;
+    return until > Date.now();
+  }
+
+  private markCooldown(key: string, ms: number): void {
+    this.modelCooldowns.set(key, Date.now() + ms);
+  }
+
   private async getGeminiModels(): Promise<string[]> {
     const custom = process.env.GEMINI_MODEL?.trim();
     if (custom) return [custom];
 
+    const preferredStable = [
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash-lite',
+      'gemini-2.0-flash',
+      'gemini-2.5-flash',
+      'gemini-flash-latest',
+      'gemini-flash-lite-latest',
+    ];
+
     const now = Date.now();
     if (this.cachedGeminiModels && this.cachedGeminiModels.expiresAt > now) {
-      return this.cachedGeminiModels.models;
+      const list = this.cachedGeminiModels.models;
+      return this.workingGeminiModel && list.includes(this.workingGeminiModel)
+        ? [this.workingGeminiModel, ...list.filter((m) => m !== this.workingGeminiModel)]
+        : list;
     }
 
-    const fallback = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
@@ -62,25 +84,35 @@ export class LlmClient {
         )}`,
         { signal: AbortSignal.timeout(2500) },
       );
-      if (!res.ok) return fallback;
+      if (!res.ok) return preferredStable;
       const data = (await res.json()) as {
         models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
       };
-      const ids = (data.models ?? [])
+      const availableIds = (data.models ?? [])
         .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
         .map((m) => (m.name || '').replace(/^models\//, ''))
-        .filter((id) => id.startsWith('gemini') && !id.includes('embedding') && !id.includes('tts') && !id.includes('image'));
+        .filter(
+          (id) =>
+            id.startsWith('gemini') &&
+            id.includes('flash') &&
+            !id.includes('embedding') &&
+            !id.includes('tts') &&
+            !id.includes('image') &&
+            !id.includes('robotics') &&
+            !id.includes('computer-use'),
+        );
 
-      const flashModels = ids
-        .filter((id) => id.includes('flash'))
-        .sort((a, b) => b.localeCompare(a));
-
-      const chosen = flashModels.length > 0 ? flashModels.slice(0, 4) : ids.slice(0, 3);
-      const finalList = chosen.length > 0 ? chosen : fallback;
+      // Prefer stable GA models first, then other discovered non-exp flash models
+      const stablePresent = preferredStable.filter((m) => availableIds.includes(m));
+      const others = availableIds.filter(
+        (id) => !stablePresent.includes(id) && !id.includes('-exp'),
+      );
+      const merged = [...stablePresent, ...others].slice(0, 5);
+      const finalList = merged.length > 0 ? merged : preferredStable;
       this.cachedGeminiModels = { models: finalList, expiresAt: now + 3600_000 };
       return finalList;
     } catch {
-      return fallback;
+      return preferredStable;
     }
   }
 
@@ -96,12 +128,11 @@ export class LlmClient {
     const providers = this.getOrderedProviders();
     if (providers.length === 0) return null;
 
-    const timeoutMs = options?.timeoutMs ?? 3500;
-    const maxTokens = options?.maxTokens ?? 180;
+    const timeoutMs = options?.timeoutMs ?? 4000;
+    const maxTokens = options?.maxTokens ?? 200;
     const temperature = options?.temperature ?? 0.2;
     const purpose = options?.purpose ?? 'interactive';
 
-    // Prefer Gemini first for high-frequency ball commentary when both keys exist
     const ordered =
       purpose === 'commentary' && providers.includes('gemini')
         ? ['gemini' as const, ...providers.filter((p) => p !== 'gemini')]
@@ -134,6 +165,8 @@ export class LlmClient {
             : ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'];
 
         for (const model of modelsToTry) {
+          if (this.isCoolingDown(`groq:${model}`)) continue;
+
           const isGptOss = model.includes('gpt-oss');
           const payload: Record<string, unknown> = {
             model,
@@ -154,7 +187,12 @@ export class LlmClient {
             body: JSON.stringify(payload),
             signal: AbortSignal.timeout(opts.timeoutMs),
           });
-          if (!res.ok) continue;
+          if (!res.ok) {
+            if (res.status === 429 || res.status === 404) {
+              this.markCooldown(`groq:${model}`, 60_000);
+            }
+            continue;
+          }
           const data = (await res.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
           };
@@ -195,6 +233,8 @@ export class LlmClient {
 
       const geminiModels = await this.getGeminiModels();
       for (const model of geminiModels) {
+        if (this.isCoolingDown(`gemini:${model}`)) continue;
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
           model,
         )}:generateContent?key=${encodeURIComponent(this.cfg.geminiApiKey)}`;
@@ -205,18 +245,28 @@ export class LlmClient {
             systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
             contents: [{ role: 'user', parts: [{ text: userText }] }],
             generationConfig: {
-              maxOutputTokens: opts.maxTokens,
+              maxOutputTokens: Math.max(opts.maxTokens, 256),
               temperature: opts.temperature,
             },
           }),
           signal: AbortSignal.timeout(opts.timeoutMs),
         });
-        if (!res.ok) continue;
+        if (!res.ok) {
+          if (res.status === 404 || res.status === 400) {
+            this.markCooldown(`gemini:${model}`, 3600_000);
+          } else if (res.status === 429) {
+            this.markCooldown(`gemini:${model}`, 60_000);
+          }
+          continue;
+        }
         const data = (await res.json()) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         };
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (text) return { text, provider: 'gemini' };
+        if (text) {
+          this.workingGeminiModel = model;
+          return { text, provider: 'gemini' };
+        }
       }
       return null;
     } catch {
