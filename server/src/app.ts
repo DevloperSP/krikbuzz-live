@@ -70,6 +70,7 @@ export async function createServerApp(
       db: db.kind,
       pubsub: pubsub.kind,
       llmProvider: llm.activeProviderName(),
+      llmProviders: llm.configuredProviders(),
       wsClients: wsHub.getClientCount(),
       simulatorPaused: simulator.isPaused(),
     });

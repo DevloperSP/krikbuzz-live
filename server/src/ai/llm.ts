@@ -13,6 +13,8 @@ export interface LlmResponse {
 export type LlmPurpose = 'commentary' | 'interactive';
 
 export class LlmClient {
+  private cachedGeminiModels: { models: string[]; expiresAt: number } | null = null;
+
   constructor(private readonly cfg: AppConfig) {}
 
   public isConfigured(): boolean {
@@ -21,6 +23,10 @@ export class LlmClient {
 
   public activeProviderName(): 'groq' | 'gemini' | 'openrouter' | null {
     return this.getOrderedProviders()[0] ?? null;
+  }
+
+  public configuredProviders(): Array<'groq' | 'gemini' | 'openrouter'> {
+    return this.getOrderedProviders();
   }
 
   private getOrderedProviders(): Array<'groq' | 'gemini' | 'openrouter'> {
@@ -37,6 +43,45 @@ export class LlmClient {
       ];
     }
     return available;
+  }
+
+  private async getGeminiModels(): Promise<string[]> {
+    const custom = process.env.GEMINI_MODEL?.trim();
+    if (custom) return [custom];
+
+    const now = Date.now();
+    if (this.cachedGeminiModels && this.cachedGeminiModels.expiresAt > now) {
+      return this.cachedGeminiModels.models;
+    }
+
+    const fallback = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+          this.cfg.geminiApiKey,
+        )}`,
+        { signal: AbortSignal.timeout(2500) },
+      );
+      if (!res.ok) return fallback;
+      const data = (await res.json()) as {
+        models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+      };
+      const ids = (data.models ?? [])
+        .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+        .map((m) => (m.name || '').replace(/^models\//, ''))
+        .filter((id) => id.startsWith('gemini') && !id.includes('embedding') && !id.includes('tts') && !id.includes('image'));
+
+      const flashModels = ids
+        .filter((id) => id.includes('flash'))
+        .sort((a, b) => b.localeCompare(a));
+
+      const chosen = flashModels.length > 0 ? flashModels.slice(0, 4) : ids.slice(0, 3);
+      const finalList = chosen.length > 0 ? chosen : fallback;
+      this.cachedGeminiModels = { models: finalList, expiresAt: now + 3600_000 };
+      return finalList;
+    } catch {
+      return fallback;
+    }
   }
 
   public async complete(
@@ -56,7 +101,7 @@ export class LlmClient {
     const temperature = options?.temperature ?? 0.2;
     const purpose = options?.purpose ?? 'interactive';
 
-    // Prefer Gemini first for high-frequency ball commentary when both keys exist (1500+ RPD free)
+    // Prefer Gemini first for high-frequency ball commentary when both keys exist
     const ordered =
       purpose === 'commentary' && providers.includes('gemini')
         ? ['gemini' as const, ...providers.filter((p) => p !== 'gemini')]
@@ -82,7 +127,6 @@ export class LlmClient {
     try {
       if (provider === 'groq') {
         const customModel = process.env.GROQ_MODEL?.trim();
-        // Strictly isolate commentary and interactive model pools so commentary never burns Q&A RPD
         const modelsToTry = customModel
           ? [customModel]
           : opts.purpose === 'commentary'
@@ -148,28 +192,33 @@ export class LlmClient {
         .filter((m) => m.role === 'user')
         .map((m) => m.content)
         .join('\n');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(
-        this.cfg.geminiApiKey,
-      )}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
-          contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: {
-            maxOutputTokens: opts.maxTokens,
-            temperature: opts.temperature,
-          },
-        }),
-        signal: AbortSignal.timeout(opts.timeoutMs),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      return text ? { text, provider: 'gemini' } : null;
+
+      const geminiModels = await this.getGeminiModels();
+      for (const model of geminiModels) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model,
+        )}:generateContent?key=${encodeURIComponent(this.cfg.geminiApiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+            contents: [{ role: 'user', parts: [{ text: userText }] }],
+            generationConfig: {
+              maxOutputTokens: opts.maxTokens,
+              temperature: opts.temperature,
+            },
+          }),
+          signal: AbortSignal.timeout(opts.timeoutMs),
+        });
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (text) return { text, provider: 'gemini' };
+      }
+      return null;
     } catch {
       return null;
     }
