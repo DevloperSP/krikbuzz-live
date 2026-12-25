@@ -102,6 +102,7 @@ export async function createServerApp(
 
   const httpServer = http.createServer(app);
   const wsHub = new WsHub(httpServer, matchService, pubsub);
+  matchService.setHasViewersCheck((id) => wsHub.getClientCount(id) > 0);
 
   const shouldStartSim = overrides?.startSimulator ?? cfg.simulatorEnabled;
   if (shouldStartSim) {

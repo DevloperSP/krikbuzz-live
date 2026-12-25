@@ -111,7 +111,7 @@ export function createMatchesRouter(
         } else {
           input = pickRandomDelivery(latestMatch.legalBalls, latestMatch.maxOvers);
         }
-        const out = await matchService.deliverBall(matchId, input);
+        const out = await matchService.deliverBall(matchId, input, { forceAi: true });
         generatedBalls.push(out.ball);
         latestMatch = out.match;
       }

@@ -28,10 +28,10 @@ export interface AskResult {
 
 const OUT_OF_SCOPE_PATTERNS = [
   /\b(weather|rain|temperature|forecast|humidity|wind)\b/i,
-  /\b(career|ipl\s*(trophy|title|titles|auction|salary|price)|international|odi|test\s*match|world\s*cup|icc\s*ranking)\b/i,
-  /\b(age|birthday|born|wife|family|net\s*worth|instagram|jersey\s*number|height)\b/i,
-  /\b(next\s*match|tomorrow|schedule|tickets|ticket\s*price|tv\s*channel|umpire|referee)\b/i,
-  /\b(betting|odds|dream11|fantasy\s*price|bitcoin|stock|prime\s*minister|president|capital\s*of)\b/i,
+  /\b(career|ipl|troph(y|ies)|titles?|championships?|awards?|medals?|auction|salary|price|international|odi|test\s*match|world\s*cup|icc\s*ranking|all[- ]time|centur(y|ies)|half[- ]?centur(y|ies))\b/i,
+  /\b(age|birthday|born|wife|family|net\s*worth|instagram|jersey\s*number|height|coach|captain\s+of\s+india|sponsor|broadcast)\b/i,
+  /\b(next\s*match|tomorrow|schedule|tickets|ticket\s*price|tv\s*channel|umpire|referee|toss|pitch\s*report)\b/i,
+  /\b(predict|will\s+(win|score|chase|lose)|chance\s+of\s+winning|probability|betting|odds|dream11|fantasy\s*price|bitcoin|stock|prime\s*minister|president|capital\s*of)\b/i,
 ];
 
 function collectAllBatters(match: MatchRecordState): Array<BatterStats & { team: string; innings: number }> {
@@ -277,8 +277,13 @@ function answerDeterministically(
     };
   }
 
-  // Check if a specific player name from the match is mentioned
-  const matchedBatter = allBatters.find((b) => q.includes(b.name.toLowerCase()));
+  // Check if a specific player name from the match is mentioned WITH a match-stat intent
+  const asksMatchStat = /\b(score|scored|runs?|balls?|fours?|sixes|wickets?|overs?|economy|strike\s*rate|out|dismiss|how\s+(did|many)|stats?|figures?|batting|bowling)\b/i.test(
+    q,
+  );
+  const matchedBatter = asksMatchStat
+    ? allBatters.find((b) => q.includes(b.name.toLowerCase()))
+    : undefined;
   if (matchedBatter) {
     return {
       answer: `${matchedBatter.name} (${matchedBatter.team}) has ${matchedBatter.runs} runs off ${matchedBatter.balls} balls (${matchedBatter.fours} fours, ${matchedBatter.sixes} sixes)${matchedBatter.isOut ? `, out (${matchedBatter.dismissal})` : ', not out'}.`,
@@ -288,7 +293,9 @@ function answerDeterministically(
     };
   }
 
-  const matchedBowler = allBowlers.find((bw) => q.includes(bw.name.toLowerCase()));
+  const matchedBowler = asksMatchStat
+    ? allBowlers.find((bw) => q.includes(bw.name.toLowerCase()))
+    : undefined;
   if (matchedBowler) {
     const overs = `${Math.floor(matchedBowler.legalBalls / 6)}.${matchedBowler.legalBalls % 6}`;
     return {

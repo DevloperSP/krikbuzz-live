@@ -182,6 +182,7 @@ export function toPublicMatch(row: MatchDbRow) {
 
 export class MatchService {
   private readonly locks = new Map<string, Promise<unknown>>();
+  private hasViewersFn: (matchId: string) => boolean = () => true;
 
   constructor(
     private readonly db: Database,
@@ -189,6 +190,10 @@ export class MatchService {
     private readonly llm: LlmClient,
     private readonly push: PushService,
   ) {}
+
+  public setHasViewersCheck(fn: (matchId: string) => boolean): void {
+    this.hasViewersFn = fn;
+  }
 
   private withMatchLock<T>(matchId: string, task: () => Promise<T>): Promise<T> {
     const prev = this.locks.get(matchId) ?? Promise.resolve();
@@ -334,7 +339,11 @@ export class MatchService {
     });
   }
 
-  public async deliverBall(matchId: string, input: BallInput) {
+  public async deliverBall(
+    matchId: string,
+    input: BallInput,
+    options?: { forceAi?: boolean },
+  ) {
     return this.withMatchLock(matchId, async () => {
       const result = await this.db.transaction(async (tx) => {
         const res = await tx.query<MatchDbRow>(`SELECT * FROM matches WHERE id = $1`, [matchId]);
@@ -501,8 +510,10 @@ export class MatchService {
         });
       }
 
-      // 3. Non-blocking async AI ball commentary enrichment
-      void this.enrichBallCommentaryAsync(matchId, result.applied.ball);
+      // 3. Non-blocking async AI ball commentary enrichment (skip on empty rooms to preserve free LLM quota)
+      if (options?.forceAi || this.hasViewersFn(matchId)) {
+        void this.enrichBallCommentaryAsync(matchId, result.applied.ball);
+      }
 
       // 4. Non-blocking async G2 AI Innings Summary (3 highlights)
       if (result.applied.completedInnings) {

@@ -141,5 +141,13 @@ describe('AI Moderation & Grounding Unit Tests', () => {
 
     const weatherRes = await askMatchQuestion(llm, state, [], 'What will the weather be tomorrow?');
     assert.equal(weatherRes.refused, true);
+
+    const trophiesRes = await askMatchQuestion(
+      llm,
+      state,
+      [],
+      `How many IPL trophies has ${striker} won?`,
+    );
+    assert.equal(trophiesRes.refused, true);
   });
 });

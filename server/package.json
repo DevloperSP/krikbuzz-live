@@ -10,6 +10,7 @@
     "test": "tsx --test tests/unit/cricket.test.ts tests/integration/contract.test.ts",
     "test:unit": "tsx --test tests/unit/cricket.test.ts",
     "test:contract": "tsx --test tests/integration/contract.test.ts",
+    "test:g1": "tsx --test tests/integration/g1-pubsub.test.ts",
     "test:load": "tsx tests/load/ws-50-clients.ts"
   },
   "dependencies": {
