@@ -188,8 +188,12 @@ export class LlmClient {
             signal: AbortSignal.timeout(opts.timeoutMs),
           });
           if (!res.ok) {
-            if (res.status === 429 || res.status === 404) {
-              this.markCooldown(`groq:${model}`, 60_000);
+            if (res.status === 404) {
+              this.markCooldown(`groq:${model}`, 3600_000);
+            } else if (res.status === 429) {
+              const errBody = await res.text().catch(() => '');
+              const isDaily = /per day|RPD|TPD/i.test(errBody);
+              this.markCooldown(`groq:${model}`, isDaily ? 900_000 : 60_000);
             }
             continue;
           }

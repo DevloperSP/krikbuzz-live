@@ -99,7 +99,16 @@ export async function createPubSub(redisUrl?: string): Promise<PubSubAdapter> {
           return result === 'OK';
         },
         async close() {
-          await Promise.all([pub.quit(), sub.quit()]);
+          await Promise.race([
+            Promise.all([pub.quit(), sub.quit()]).catch(() => undefined),
+            new Promise<void>((resolve) =>
+              setTimeout(() => {
+                pub.disconnect();
+                sub.disconnect();
+                resolve();
+              }, 1000),
+            ),
+          ]);
         },
       };
     } catch (err) {

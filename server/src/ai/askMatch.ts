@@ -98,46 +98,47 @@ function buildMatchFactsPacket(match: MatchRecordState, recentBalls: BallSummary
     striker: match.striker,
     nonStriker: match.nonStriker,
     currentBowler: match.bowler,
-    batters: allBatters.map((b) => ({
-      name: b.name,
-      team: b.team,
-      innings: b.innings,
-      runs: b.runs,
-      balls: b.balls,
-      fours: b.fours,
-      sixes: b.sixes,
-      strikeRate: b.balls > 0 ? Number(((b.runs * 100) / b.balls).toFixed(1)) : 0,
-      isOut: b.isOut,
-      dismissal: b.dismissal,
-    })),
+    batters: allBatters
+      .filter((b) => b.balls > 0 || b.isOut || b.name === match.striker || b.name === match.nonStriker)
+      .map((b) => ({
+        name: b.name,
+        team: b.team,
+        inn: b.innings,
+        r: b.runs,
+        b: b.balls,
+        fours: b.fours,
+        sixes: b.sixes,
+        sr: b.balls > 0 ? Number(((b.runs * 100) / b.balls).toFixed(1)) : 0,
+        out: b.isOut,
+        howOut: b.dismissal,
+      })),
     bowlers: allBowlers.map((bw) => ({
       name: bw.name,
       team: bw.team,
-      innings: bw.innings,
-      overs: `${Math.floor(bw.legalBalls / 6)}.${bw.legalBalls % 6}`,
-      runsConceded: bw.runs,
-      wickets: bw.wickets,
-      economy:
-        bw.legalBalls > 0 ? Number(((bw.runs * 6) / bw.legalBalls).toFixed(2)) : 0,
+      inn: bw.innings,
+      ov: `${Math.floor(bw.legalBalls / 6)}.${bw.legalBalls % 6}`,
+      r: bw.runs,
+      w: bw.wickets,
+      econ: bw.legalBalls > 0 ? Number(((bw.runs * 6) / bw.legalBalls).toFixed(2)) : 0,
     })),
-    fallOfWickets: [
+    fow: [
       ...match.internal.completedInnings.flatMap((c) =>
-        c.fallOfWickets.map((f) => ({ innings: c.innings, ...f })),
+        c.fallOfWickets.map((f) => ({ inn: c.innings, ...f })),
       ),
       ...match.internal.currentInningsCard.fallOfWickets.map((f) => ({
-        innings: match.innings,
+        inn: match.innings,
         ...f,
       })),
     ],
-    overRunsCurrentInnings: match.internal.currentInningsCard.overRuns,
-    recentBalls: recentBalls.slice(-6).map((b) => ({
+    overRuns: match.internal.currentInningsCard.overRuns,
+    recentBalls: recentBalls.slice(-4).map((b) => ({
       seq: b.seq,
-      over: b.overs_display,
+      ov: b.overs_display,
       bowler: b.bowler,
       striker: b.striker,
-      runs: b.runs,
-      extraType: b.extra_type,
-      isWicket: b.is_wicket,
+      r: b.runs,
+      extra: b.extra_type,
+      w: b.is_wicket,
       score: `${b.team_runs}/${b.team_wickets}`,
     })),
   };
@@ -360,7 +361,7 @@ export async function askMatchQuestion(
         content: `MATCH_DATA:\n${JSON.stringify(facts)}\n\nQUESTION: ${cleanQuestion}`,
       },
     ],
-    { maxTokens: 180, temperature: 0, timeoutMs: 3500 },
+    { maxTokens: 200, temperature: 0, timeoutMs: 6500, purpose: 'interactive' },
   );
 
   if (res?.text) {

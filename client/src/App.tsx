@@ -109,6 +109,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#E3E6E3] text-[#222222] pb-20 lg:pb-8">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-[#009270] focus:shadow-lg"
+      >
+        Skip to live scoreboard
+      </a>
       {/* Cricbuzz Signature Green Header */}
       <header className="sticky top-0 z-40 shadow-sm">
         <div className="bg-[#009270] text-white">
@@ -232,7 +238,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-4 px-3 pt-4 sm:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl space-y-4 px-3 pt-4 sm:px-6 focus:outline-none">
         {/* Offline Banner (PWA Offline Scorecard) */}
         {wsStatus === 'offline' && (
           <div

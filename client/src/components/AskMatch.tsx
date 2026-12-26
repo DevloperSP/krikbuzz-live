@@ -163,6 +163,17 @@ export function AskMatch({ matchId }: AskMatchProps) {
         </p>
       )}
 
+      {asking && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-3 flex items-center gap-2 rounded border border-[#009270]/30 bg-[#EBF7F4] px-3 py-2 text-xs font-medium text-[#006B52]"
+        >
+          <span className="h-2 w-2 animate-ping rounded-full bg-[#009270]" />
+          Checking verified live match data...
+        </div>
+      )}
+
       {history.length > 0 && (
         <ul className="mt-3 space-y-2 max-h-60 overflow-y-auto">
           {history.map((item) => (

@@ -228,6 +228,9 @@ export class WsHub {
       await unsub();
     }
     this.pubsubUnsubs.clear();
+    for (const client of this.wss.clients) {
+      client.terminate();
+    }
     await new Promise<void>((resolve) => {
       this.wss.close(() => resolve());
     });
