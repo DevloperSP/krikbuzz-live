@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Target,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { api } from './api/client';
 import { AuthUser } from './types';
@@ -162,6 +163,7 @@ export default function App() {
                   disabled={push.busy}
                   onClick={() => void push.toggleAlerts()}
                   aria-pressed={push.enabled}
+                  title={push.enabled ? 'Wicket alerts enabled (click to disable)' : 'Enable instant wicket alerts'}
                   className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                     push.enabled
                       ? 'bg-white text-[#009270]'
@@ -169,6 +171,9 @@ export default function App() {
                   }`}
                 >
                   {push.enabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
+                  <span className="sm:hidden">
+                    {push.enabled ? 'Alerts On' : 'Alerts'}
+                  </span>
                   <span className="hidden sm:inline">
                     {push.enabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
                   </span>
@@ -239,6 +244,53 @@ export default function App() {
       </header>
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl space-y-4 px-3 pt-4 sm:px-6 focus:outline-none">
+        {/* Push / Wicket Alert Status Toast */}
+        {push.statusMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-between gap-2 rounded-lg border border-[#009270]/35 bg-[#EBF7F4] px-3.5 py-2 text-xs font-medium text-[#006B52]"
+          >
+            <span className="flex items-center gap-2">
+              <Bell className="h-3.5 w-3.5 shrink-0 text-[#009270]" />
+              {push.statusMessage}
+            </span>
+            <button
+              type="button"
+              onClick={push.dismissStatus}
+              aria-label="Dismiss alert status"
+              className="rounded p-0.5 text-[#006B52] hover:bg-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Live Wicket Alert Banner */}
+        {push.wicketBanner && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="flex items-center justify-between gap-3 rounded-lg border border-red-400 bg-[#D0021B] px-4 py-3 text-white shadow-md"
+          >
+            <div className="flex items-center gap-2.5">
+              <Bell className="h-5 w-5 shrink-0 animate-bounce" />
+              <div>
+                <p className="text-sm font-extrabold">{push.wicketBanner.title}</p>
+                <p className="text-xs text-white/90">{push.wicketBanner.body}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={push.dismissWicketBanner}
+              aria-label="Dismiss wicket alert"
+              className="rounded p-1 text-white/80 hover:bg-white/20 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {/* Offline Banner (PWA Offline Scorecard) */}
         {wsStatus === 'offline' && (
           <div
