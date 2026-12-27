@@ -12,11 +12,15 @@ interface TrackedSocket {
   isAlive: boolean;
 }
 
+type PublicMatch = Awaited<ReturnType<MatchService['getPublicMatch']>>;
+
 export class WsHub {
   private readonly wss: WebSocketServer;
   private readonly rooms = new Map<string, Set<TrackedSocket>>();
   private readonly pubsubUnsubs = new Map<string, () => Promise<void>>();
   private readonly pendingSubs = new Map<string, Promise<void>>();
+  private readonly lastBroadcastSeq = new Map<string, number>();
+  private readonly inflightMatchLoads = new Map<string, Promise<PublicMatch>>();
   private readonly heartbeatTimer: NodeJS.Timeout;
 
   constructor(
@@ -24,7 +28,7 @@ export class WsHub {
     private readonly matchService: MatchService,
     private readonly pubsub: PubSubAdapter,
   ) {
-    this.wss = new WebSocketServer({ noServer: true });
+    this.wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
 
     httpServer.on('upgrade', (req, socket, head) => {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -67,6 +71,17 @@ export class WsHub {
     return total;
   }
 
+  private getCoalescedMatch(matchId: string): Promise<PublicMatch> {
+    let inflight = this.inflightMatchLoads.get(matchId);
+    if (!inflight) {
+      inflight = this.matchService.getPublicMatch(matchId).finally(() => {
+        this.inflightMatchLoads.delete(matchId);
+      });
+      this.inflightMatchLoads.set(matchId, inflight);
+    }
+    return inflight;
+  }
+
   private async ensureRoomSubscription(matchId: string): Promise<Set<TrackedSocket>> {
     let room = this.rooms.get(matchId);
     if (!room) {
@@ -80,6 +95,12 @@ export class WsHub {
         pending = (async () => {
           try {
             const unsub = await this.pubsub.subscribe(`match:${matchId}`, (event) => {
+              if (event.type === 'ball') {
+                const prev = this.lastBroadcastSeq.get(matchId) ?? 0;
+                if (event.seq > prev) {
+                  this.lastBroadcastSeq.set(matchId, event.seq);
+                }
+              }
               this.broadcastToRoom(matchId, event);
             });
             this.pubsubUnsubs.set(matchId, unsub);
@@ -132,7 +153,10 @@ export class WsHub {
     const matchId = (url.searchParams.get('matchId') || 'demo').trim();
     const sinceParam = url.searchParams.get('since');
 
-    const match = await this.matchService.getPublicMatch(matchId);
+    // Subscribe to room first & coalesce burst match fetches across concurrent clients
+    const room = await this.ensureRoomSubscription(matchId);
+    const seqBeforeSnapshot = this.lastBroadcastSeq.get(matchId) ?? 0;
+    const match = await this.getCoalescedMatch(matchId);
     if (!match) {
       ws.close(1008, 'Match not found');
       return;
@@ -156,10 +180,10 @@ export class WsHub {
     });
 
     const cleanup = () => {
-      const room = this.rooms.get(matchId);
-      if (!room) return;
-      room.delete(client);
-      if (room.size === 0) {
+      const currentRoom = this.rooms.get(matchId);
+      if (!currentRoom) return;
+      currentRoom.delete(client);
+      if (currentRoom.size === 0 && !this.pendingSubs.has(matchId)) {
         this.rooms.delete(matchId);
         const unsub = this.pubsubUnsubs.get(matchId);
         if (unsub) {
@@ -172,8 +196,7 @@ export class WsHub {
     ws.on('close', cleanup);
     ws.on('error', cleanup);
 
-    // 1. Register socket BEFORE querying DB so incoming live balls are buffered in client.queue
-    const room = await this.ensureRoomSubscription(matchId);
+    // 1. Register socket BEFORE querying DB replay so live balls are buffered in client.queue
     room.add(client);
 
     try {
@@ -188,20 +211,26 @@ export class WsHub {
         );
       }
 
-      // 3. Replay any missed balls strictly in order (both for explicit ?since= and to close the race window during snapshot fetch)
-      const missedBalls = await this.matchService.getBallsSince(matchId, client.lastSentSeq);
-      for (const ball of missedBalls) {
-        if (ws.readyState !== WebSocket.OPEN) break;
-        if (ball.seq <= client.lastSentSeq) continue;
-        client.lastSentSeq = ball.seq;
-        ws.send(
-          JSON.stringify({
-            type: 'ball',
-            matchId,
-            seq: ball.seq,
-            ball,
-          }),
-        );
+      // 3. Replay missed balls from DB ONLY when needed (avoids 50x redundant DB queries on burst connect)
+      const seqAfterSnapshot = this.lastBroadcastSeq.get(matchId) ?? 0;
+      const needsExplicitReplay = sinceSeq !== null && sinceSeq < Math.max(match.lastSeq, seqAfterSnapshot);
+      const arrivedDuringSnapshot = sinceSeq === null && seqAfterSnapshot > client.lastSentSeq;
+
+      if (needsExplicitReplay || arrivedDuringSnapshot) {
+        const missedBalls = await this.matchService.getBallsSince(matchId, client.lastSentSeq);
+        for (const ball of missedBalls) {
+          if (ws.readyState !== WebSocket.OPEN) break;
+          if (ball.seq <= client.lastSentSeq) continue;
+          client.lastSentSeq = ball.seq;
+          ws.send(
+            JSON.stringify({
+              type: 'ball',
+              matchId,
+              seq: ball.seq,
+              ball,
+            }),
+          );
+        }
       }
 
       // 4. Drain buffered live events synchronously before turning off replaying flag (race-free!)
