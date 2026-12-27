@@ -16,6 +16,7 @@ export class WsHub {
   private readonly wss: WebSocketServer;
   private readonly rooms = new Map<string, Set<TrackedSocket>>();
   private readonly pubsubUnsubs = new Map<string, () => Promise<void>>();
+  private readonly pendingSubs = new Map<string, Promise<void>>();
   private readonly heartbeatTimer: NodeJS.Timeout;
 
   constructor(
@@ -74,10 +75,21 @@ export class WsHub {
     }
 
     if (!this.pubsubUnsubs.has(matchId)) {
-      const unsub = await this.pubsub.subscribe(`match:${matchId}`, (event) => {
-        this.broadcastToRoom(matchId, event);
-      });
-      this.pubsubUnsubs.set(matchId, unsub);
+      let pending = this.pendingSubs.get(matchId);
+      if (!pending) {
+        pending = (async () => {
+          try {
+            const unsub = await this.pubsub.subscribe(`match:${matchId}`, (event) => {
+              this.broadcastToRoom(matchId, event);
+            });
+            this.pubsubUnsubs.set(matchId, unsub);
+          } finally {
+            this.pendingSubs.delete(matchId);
+          }
+        })();
+        this.pendingSubs.set(matchId, pending);
+      }
+      await pending;
     }
 
     return room;

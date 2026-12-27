@@ -133,7 +133,8 @@ async function run50ClientStressTest() {
       );
     }
 
-    await wait(600);
+    // Allow up to 1200ms for all remote TLS sockets to receive the last observed ball before checking <1000ms spread
+    await wait(1200);
 
     // Verify all 50 clients received every live ball after baseSeq within < 1000ms spread
     const latencies: number[] = [];
