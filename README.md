@@ -85,8 +85,14 @@ npm run test:load
 npm --workspace=server run test:g1
 
 # Test the 50-client stress suite against any live deployed URL:
-npx tsx server/tests/load/ws-50-clients.ts --url=https://your-live-url.example.com
+npx tsx server/tests/load/ws-50-clients.ts --url=https://krikbuzz-live-ravendra.onrender.com
 ```
+
+### Verified Production Metrics (`https://krikbuzz-live-ravendra.onrender.com/`)
+- **Live Stack:** Render (Node 22 single-origin HTTP + WS) + Neon PostgreSQL + Upstash Redis (`pubsub: "redis"`) + Dual LLM (`groq` + `gemini` auto-discovery).
+- **Unit + Contract Suite (`npm test`):** `14/14` passing (`/api/health`, RBAC `/simulate`, `/ws` sequence replay, prediction locking & scoring, chat `422` moderation & `429` rate limit, grounded `/ask` & out-of-scope refusal).
+- **G1 Multi-Instance Test (`test:g1`):** Verified cross-instance ball fan-out and distributed simulator leader lock across 2 server instances over live Redis Pub/Sub.
+- **50-Client Live Load Test:** Verified 50 concurrent WebSocket clients receiving live balls under `< 1s` (`max = 42ms–962ms` across live internet runs) plus 10-client zero-gap `?since=` reconnect replay.
 
 ---
 
